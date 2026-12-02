@@ -37,7 +37,7 @@ test('trim_respects_max_and_pins', () => {
     const first = h.addText('first', '');
     h.togglePin(first.id);
     for (let i = 0; i < 5; i++) { tick(); h.addText(`n${i}`, ''); }
-    assert(h.items.length === 3, `length 3, got ${h.items.length}`);
+    assert(h.items.length === 4, `3 unpinned + 1 pinned, got ${h.items.length}`);
     assert(h.items.some(i => i.id === first.id), 'pinned kept');
 });
 
@@ -47,7 +47,7 @@ test('trim_never_drops_pinned', () => {
     tick(); h.addText('u', '');
     h.setMax(3);
     assert(h.items.filter(i => i.pinned).length === 4, 'all pinned kept');
-    assert(h.items.filter(i => !i.pinned).length === 0, 'no unpinned');
+    assert(h.items.filter(i => !i.pinned).length === 1, 'unpinned kept too (size counts unpinned only)');
 });
 
 test('sort_used', () => {
@@ -104,6 +104,53 @@ test('image_cap', () => {
     assert(MAX_IMAGES === 50 && imgs.length === 50, `50 images, got ${imgs.length}`);
     assert(!imgs.some(i => i.hash === 'img0'), 'oldest dropped');
     assert(h.imageHashesInUse().size === 50, 'hashes in use');
+});
+
+test('prose_is_text_not_code', () => {
+    for (const t of ['If you want', 'For real', 'Let me know', 'From now on', 'Return to sender', 'Class starts at 9',
+        'cat is cute', 'Update the doc please', 'Make it nicer', 'Select a colour', 'Import the file tomorrow'])
+        assert(classify(t) === 'text', `text: ${t} -> ${classify(t)}`);
+    for (const t of ['git status', 'sudo apt install zenity', 'SELECT id FROM users;', 'const x = 1', 'import os',
+        'def foo(x):', 'function f() {', 'ls -la', 'make test'])
+        assert(classify(t) === 'code', `code: ${t} -> ${classify(t)}`);
+});
+
+test('secret_follows_spec', () => {
+    for (const t of ['hunter2password', 'AKIAIOSFODNN7EXAMPLE', '0123456789abcdef0123456789abcdef', 'a1b2c3d4e5'])
+        assert(classify(t) === 'secret', `secret: ${t} -> ${classify(t)}`);
+});
+
+test('history_size_counts_unpinned_only', () => {
+    const h = new History({ max: 25, now });
+    for (let i = 0; i < 25; i++) { tick(); h.togglePin(h.addText(`p${i}`, '').id); }
+    tick();
+    const fresh = h.addText('fresh copy', '');
+    assert(h.get(fresh.id) !== null, 'a new copy is kept even when pins fill history-size');
+    assert(h.items.length === 26, 'pinned + 1');
+});
+
+test('image_search_needs_a_real_word', () => {
+    const h = new History({ now });
+    h.addImage('h', 1, 1, 'Screenshot'); tick(); h.addText('apple', '');
+    assert(h.search('a').length === 1, 'single letter does not match every image');
+    assert(h.search('ima').length === 1 && h.search('ima')[0].kind === 'image', 'prefix of "image" matches images');
+});
+
+test('check_json_shape', () => {
+    const good = { id: 'x1', kind: 'text', text: 'ok', created: 1, lastUsed: 1, uses: 1, pinned: false, source: '' };
+    assert(History.check(null) === 'empty', 'null -> empty');
+    assert(History.check({ version: 1, items: [] }) === 'empty', 'no items -> empty');
+    assert(History.check({ version: 1, items: [good] }) === 'ok', 'valid');
+    for (const bad of [[], { items: 5 }, { version: 2, items: [good] }, { version: 1, items: [{ x: 1 }, { y: 2 }] }, 'x'])
+        assert(History.check(bad) === 'invalid', `invalid: ${JSON.stringify(bad)}`);
+});
+
+test('search_and_preview_ignore_huge_tails', () => {
+    const { preview } = imports.classify;
+    const h = new History({ now });
+    h.addText('needle at start ' + 'x'.repeat(200000), '');
+    assert(h.search('needle').length === 1, 'finds text near the start');
+    assert(preview('line one\n' + 'y'.repeat(200000)) === 'line one', 'preview from the first line');
 });
 
 print('ALL PASSED');

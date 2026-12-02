@@ -21,6 +21,8 @@ class CliporaIndicator extends PanelMenu.Button {
         // Reactive (so GNOME doesn't dim it as insensitive) but not activatable (clicks don't close the menu).
         const item = new PopupMenu.PopupBaseMenuItem({ reactive: true, activate: false, hover: false, can_focus: false,
             style_class: 'clipora-item' });
+        if (item._ornamentLabel)
+            item._ornamentLabel.hide(); // no empty check-mark gutter on the left
         item.add_child(this.body.actor);
         this.menu.addMenuItem(item);
         this.menu.actor.add_style_class_name('clipora-popup');
@@ -36,99 +38,129 @@ class CliporaIndicator extends PanelMenu.Button {
     }
 });
 
+/** History survives disable/enable within one GNOME Shell session (the screen lock disables extensions),
+ *  so unpinned items aren't lost on every lock when "Save only pinned" is on, and nothing is re-read from disk. */
+let _session = null;
+
 class Extension {
     enable() {
         this._settings = ExtensionUtils.getSettings();
         this._store = new Store();
-        this._history = new History({ max: this._settings.get_uint('history-size'), sort: this._settings.get_string('sort') });
-        this._loaded = false;
-
-        const save = () => {
-            if (this._loaded)
-                this._store.save(this._history.toJSON(this._settings.get_boolean('save-only-pinned')));
-        };
-        this._save = save;
+        const opts = { max: this._settings.get_uint('history-size'), sort: this._settings.get_string('sort') };
+        if (!_session)
+            _session = { history: new History(opts), loaded: false, writable: false, loading: null };
+        this._s = _session;
+        this._history = _session.history;
+        this._history.setMax(opts.max);
+        this._history.setSort(opts.sort);
 
         this._watcher = new Watcher(
-            (text, source) => {
-                this._history.addText(text, source);
-                save();
-            },
+            (text, source) => this._change(() => this._history.addText(text, source)),
             (bytes, hash, w, h, source) => {
                 this._store.saveImage(hash, bytes).then(ok => {
-                    if (!ok || !this._history)
-                        return;
-                    const before = this._history.imageHashesInUse();
-                    this._history.addImage(hash, w, h, source);
-                    const after = this._history.imageHashesInUse();
-                    for (const old of before)
-                        if (!after.has(old))
-                            this._store.deleteImage(old);
-                    save();
+                    if (ok && this._history)
+                        this._change(() => this._history.addImage(hash, w, h, source));
                 });
             });
         this._watcher.pause(this._settings.get_boolean('paused'));
 
         this._indicator = new Indicator({
             history: this._history, settings: this._settings, store: this._store,
-            copy: item => this._copy(item), save, clear: () => {
-                this._history.clear();
-                this._store.pruneImages(this._history.imageHashesInUse());
-                save();
-            },
+            copy: item => this._copy(item), save: () => this._save(),
+            remove: item => this._change(() => this._history.remove(item.id)),
+            clear: () => this._change(() => this._history.clear()),
         });
         Main.panel.addToStatusArea('clipora', this._indicator);
 
         this._settingsIds = [
-            this._settings.connect('changed::history-size', () => {
-                this._history.setMax(this._settings.get_uint('history-size'));
-                save();
-            }),
+            this._settings.connect('changed::history-size', () =>
+                this._change(() => this._history.setMax(this._settings.get_uint('history-size')))),
             this._settings.connect('changed::sort', () => this._history.setSort(this._settings.get_string('sort'))),
             this._settings.connect('changed::paused', () => this._watcher.pause(this._settings.get_boolean('paused'))),
-            this._settings.connect('changed::save-only-pinned', save),
+            this._settings.connect('changed::save-only-pinned', () => this._save()),
         ];
 
         Main.wm.addKeybinding('toggle-menu', this._settings, Meta.KeyBindingFlags.NONE,
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP,
             () => this._indicator && this._indicator.menu.toggle());
 
-        // Load saved history (async). Items copied before it finishes are merged in.
-        this._store.load().then(json => {
-            if (!this._history)
-                return;
-            const saved = History.fromJSON(json, { max: this._settings.get_uint('history-size'), sort: this._settings.get_string('sort') });
-            const fresh = this._history.items;
-            this._history._items = saved._items;
-            for (const it of fresh.reverse()) {
-                if (it.kind === 'text')
-                    this._history.addText(it.text, it.source);
-                else
-                    this._history.addImage(it.hash, it.w, it.h, it.source);
-            }
-            this._loaded = true;
-            this._store.pruneImages(this._history.imageHashesInUse());
-            save();
-        });
+        if (!_session.loaded && !_session.loading)
+            _session.loading = this._load(_session);
+    }
+
+    /** First enable in this shell session: read history.json and merge anything copied meanwhile. */
+    async _load(session) {
+        const { state, json } = await new Store().load();
+        if (session !== _session)
+            return; // a newer session replaced this one
+        const check = state === 'ok' ? History.check(json) : 'empty';
+        if (state === 'ok' && check === 'invalid') {
+            logError(new Error('history.json has an unexpected layout'), 'Clipora: keeping it as history.json.bad and starting empty');
+            new Store().setAside();
+        }
+        const saved = check === 'ok' ? History.fromJSON(json, { max: this._settings ? this._settings.get_uint('history-size') : 100 })
+            : new History();
+        const fresh = session.history.items.slice().reverse(); // copied before the load finished, oldest first
+        session.history._items = saved._items.concat(fresh.filter(f => !saved._items.some(s => s.id === f.id)));
+        session.history._keys.clear();
+        for (const f of fresh) // drop duplicates of things already in the saved history (keeps the saved entry)
+            if (session.history._items.filter(i => i.kind === f.kind && (f.kind === 'text' ? i.text === f.text : i.hash === f.hash)).length > 1)
+                session.history.remove(f.id);
+        session.history.setMax(session.history._max);
+        session.loaded = true;
+        session.writable = state !== 'error'; // never overwrite a file we could not read
+        session.loading = null;
+        if (this._store) {
+            this._store.pruneImages(() => session.history.imageHashesInUse());
+            this._save();
+        }
+    }
+
+    /** Apply a change to the history, delete image files it dropped, and save. */
+    _change(fn) {
+        if (!this._history)
+            return null;
+        const before = this._history.imageHashesInUse();
+        const result = fn();
+        const after = this._history.imageHashesInUse();
+        for (const h of before)
+            if (!after.has(h))
+                this._store.deleteImage(h);
+        this._save();
+        return result;
+    }
+
+    _save() {
+        if (this._s && this._s.loaded && this._s.writable && this._store)
+            this._store.save(this._history.toJSON(this._settings.get_boolean('save-only-pinned')));
     }
 
     _copy(item) {
         const cb = St.Clipboard.get_default();
+        const done = () => {
+            this._history.touch(item.id);
+            this._save();
+            if (this._settings.get_boolean('notifications'))
+                Main.notify('Clipora', item.kind === 'image' ? 'Image copied' : item.type === 'secret' ? 'Copied (hidden item)' : 'Copied');
+        };
         if (item.kind === 'image') {
             this._store.loadImage(item.hash).then(bytes => {
-                if (!bytes || !this._watcher)
+                if (!this._watcher)
                     return;
+                if (!bytes) {
+                    Main.notify('Clipora', 'That image file is missing; removed it from history');
+                    this._change(() => this._history.remove(item.id));
+                    return;
+                }
                 this._watcher.expect(item.hash);
                 cb.set_content(St.ClipboardType.CLIPBOARD, 'image/png', bytes);
+                done();
             });
         } else {
             this._watcher.expect(item.text);
             cb.set_text(St.ClipboardType.CLIPBOARD, item.text);
+            done();
         }
-        this._history.touch(item.id);
-        this._save();
-        if (this._settings.get_boolean('notifications'))
-            Main.notify('Clipora', item.kind === 'image' ? 'Image copied' : item.type === 'secret' ? 'Copied (hidden item)' : 'Copied');
     }
 
     disable() {
@@ -142,10 +174,11 @@ class Extension {
         if (this._indicator)
             this._indicator.destroy();
         this._indicator = null;
-        if (this._store && this._loaded)
+        if (this._store && this._s && this._s.loaded && this._s.writable)
             this._store.flush();
         this._store = null;
         this._history = null;
+        this._s = null;
         this._settings = null;
     }
 }

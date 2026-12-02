@@ -14,6 +14,7 @@ const classify = _classifier();
 
 var MAX_TEXT = 262144;   // characters kept per text item
 var MAX_IMAGES = 50;     // images kept in history
+const SEARCH_CHARS = 8192; // search looks at the start of each text only (keeps typing instant)
 const HASH = /^[0-9a-f]{64}$/;
 
 var History = class History {
@@ -22,6 +23,7 @@ var History = class History {
         this._now = now;
         this._sort = sort;
         this._items = [];
+        this._keys = new Map(); // id -> lowercased start of the text, for fast search
     }
 
     /** Display order: pinned first (most recently used first), then unpinned by the chosen sort. */
@@ -89,6 +91,7 @@ var History = class History {
 
     remove(id) {
         this._items = this._items.filter(i => i.id !== id);
+        this._keys.delete(id);
     }
 
     togglePin(id) {
@@ -114,29 +117,42 @@ var History = class History {
         this._sort = s === 'used' ? 'used' : 'recent';
     }
 
+    _key(i) {
+        let k = this._keys.get(i.id);
+        if (k === undefined) {
+            k = i.kind === 'text' ? i.text.slice(0, SEARCH_CHARS).toLowerCase() : '';
+            this._keys.set(i.id, k);
+        }
+        return k;
+    }
+
+    /** Matches the start of each text (first 8192 characters), the source app, and "image" for images. */
     search(q) {
         const s = String(q || '').trim().toLowerCase();
         if (!s)
             return this.items;
-        const matches = i => (i.kind === 'text' ? i.text.toLowerCase().includes(s) : 'image'.includes(s) || s.includes('image')) ||
-            (i.source || '').toLowerCase().includes(s);
+        const imageWord = s.length >= 2 && ('image'.startsWith(s) || s.includes('image'));
+        const matches = i => (i.kind === 'text' ? this._key(i).includes(s) : imageWord) || (i.source || '').toLowerCase().includes(s);
         return this.items.filter(matches);
     }
 
-    /** Pinned items are never dropped; unpinned are dropped oldest-first to fit `max` and the image cap. */
+    /** Pinned items are never dropped and don't count toward `max`; unpinned are dropped oldest-first
+     *  to fit `max` and the image cap. */
     _trim() {
         const oldestFirst = (a, b) => a.lastUsed - b.lastUsed;
-        const pinnedCount = this._items.filter(i => i.pinned).length;
         const unpinned = this._items.filter(i => !i.pinned).sort(oldestFirst);
-        const keep = Math.max(0, this._max - pinnedCount);
+        const keep = Math.max(0, this._max);
         const drop = new Set(unpinned.slice(0, Math.max(0, unpinned.length - keep)).map(i => i.id));
         const images = this._items.filter(i => i.kind === 'image' && !i.pinned && !drop.has(i.id)).sort(oldestFirst);
         const pinnedImages = this._items.filter(i => i.kind === 'image' && i.pinned).length;
         const extra = images.length + pinnedImages - MAX_IMAGES;
         for (const i of images.slice(0, Math.max(0, extra)))
             drop.add(i.id);
-        if (drop.size)
+        if (drop.size) {
             this._items = this._items.filter(i => !drop.has(i.id));
+            for (const id of drop)
+                this._keys.delete(id);
+        }
     }
 
     imageHashesInUse() {
@@ -147,14 +163,27 @@ var History = class History {
         return { version: 1, items: this.items.filter(i => !onlyPinned || i.pinned).map(i => Object.assign({}, i)) };
     }
 
+    /** 'empty' (nothing saved yet), 'ok', or 'invalid' (wrong shape: keep the file aside, don't overwrite it). */
+    static check(obj) {
+        if (obj === null || obj === undefined)
+            return 'empty';
+        if (typeof obj !== 'object' || Array.isArray(obj) || obj.version !== 1 || !Array.isArray(obj.items))
+            return 'invalid';
+        if (!obj.items.length)
+            return 'empty';
+        return History.fromJSON(obj).items.length ? 'ok' : 'invalid';
+    }
+
     /** Rebuild from saved JSON, skipping anything malformed (the file is never trusted). */
     static fromJSON(obj, opts = {}) {
         const h = new History(opts);
         const list = obj && Array.isArray(obj.items) ? obj.items : [];
         const num = (v, d) => (Number.isFinite(v) && v >= 0 ? v : d);
+        const seen = new Set();
         for (const r of list) {
-            if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id || r.id.length > 64)
+            if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id || r.id.length > 64 || seen.has(r.id))
                 continue;
+            seen.add(r.id);
             const base = {
                 id: r.id, created: num(r.created, 0), lastUsed: num(r.lastUsed, 0), uses: Math.max(1, Math.floor(num(r.uses, 1))),
                 pinned: r.pinned === true, source: typeof r.source === 'string' ? r.source.slice(0, 128) : '',

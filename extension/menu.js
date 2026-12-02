@@ -7,10 +7,11 @@ const { Row } = Me.imports.row;
 const { SettingsView } = Me.imports.settingsView;
 const { fadeIn, flash } = Me.imports.anim;
 
-const MAX_ROWS = 150; // rows drawn at once; search narrows the rest (keeps opening instant)
+const BATCH = 40;        // rows drawn at a time; more are added as you scroll (keeps opening instant)
+const SEARCH_DELAY = 90; // ms of typing pause before filtering
 
 var CliporaMenu = class CliporaMenu {
-    /** ctx: { history, settings, store, copy(item), save(), clear(), close() } */
+    /** ctx: { history, settings, store, copy(item), save(), remove(item), clear(), close() } */
     constructor(ctx) {
         this._ctx = ctx;
         this._rows = [];
@@ -22,8 +23,16 @@ var CliporaMenu = class CliporaMenu {
         this._search = new St.Entry({ style_class: 'clipora-search', hint_text: 'Search', can_focus: true, x_expand: true });
         this._search.set_primary_icon(new St.Icon({ icon_name: 'edit-find-symbolic', icon_size: 14, style_class: 'clipora-search-icon' }));
         this._search.clutter_text.connect('text-changed', () => {
-            this._sel = 0;
-            this.refresh();
+            if (this._quiet)
+                return;
+            if (this._searchTimer)
+                GLib.source_remove(this._searchTimer);
+            this._searchTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SEARCH_DELAY, () => {
+                this._searchTimer = 0;
+                this._sel = 0;
+                this.refresh();
+                return GLib.SOURCE_REMOVE;
+            });
         });
         this._search.clutter_text.connect('key-press-event', (_a, ev) => this._key(ev));
 
@@ -31,14 +40,25 @@ var CliporaMenu = class CliporaMenu {
         this._scroll = new St.ScrollView({ style_class: 'clipora-scroll', hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true, x_expand: true });
         this._scroll.add_actor(this._list);
+        this._scroll.vscroll.adjustment.connect('notify::value', adj => {
+            if (adj.value + adj.page_size >= adj.upper - 80)
+                this._more();
+        });
 
         this._count = new St.Label({ style_class: 'clipora-foot-text', y_align: Clutter.ActorAlign.CENTER, x_expand: true });
         const hints = new St.Label({ text: '↵ copy   Ctrl P pin', style_class: 'clipora-foot-text', y_align: Clutter.ActorAlign.CENTER });
+        this._pause = new St.Button({ style_class: 'clipora-ib', y_align: Clutter.ActorAlign.CENTER, accessible_name: 'Pause recording',
+            child: new St.Icon({ icon_size: 14 }) });
+        this._pause.connect('clicked', () => {
+            const s = this._ctx.settings;
+            s.set_boolean('paused', !s.get_boolean('paused'));
+            this._syncFooter();
+        });
         const gear = new St.Button({ style_class: 'clipora-ib', child: new St.Icon({ icon_name: 'emblem-system-symbolic', icon_size: 14 }),
             accessible_name: 'Settings', y_align: Clutter.ActorAlign.CENTER });
         gear.connect('clicked', () => this._showSettings());
         this._foot = new St.BoxLayout({ style_class: 'clipora-foot', x_expand: true });
-        [this._count, hints, gear].forEach(a => this._foot.add_child(a));
+        [this._count, hints, this._pause, gear].forEach(a => this._foot.add_child(a));
 
         this._main = new St.BoxLayout({ vertical: true, x_expand: true });
         [this._search, this._scroll, this._foot].forEach(a => this._main.add_child(a));
@@ -58,7 +78,9 @@ var CliporaMenu = class CliporaMenu {
     /** Called when the menu opens. */
     open() {
         this._closeSettings();
+        this._quiet = true; // clearing the search must not trigger a second refresh
         this._search.text = '';
+        this._quiet = false;
         this._sel = 0;
         this._revealed.clear();
         this.refresh();
@@ -68,17 +90,42 @@ var CliporaMenu = class CliporaMenu {
 
     refresh() {
         const { history, settings } = this._ctx;
-        const items = history.search(this._search.text);
+        this._items = history.search(this._search.text);
         this._list.destroy_all_children();
         this._rows = [];
+        this._drawn = 0;
+        this._pinnedCount = this._items.filter(i => i.pinned).length;
+        this._more();
+        if (!this._items.length)
+            this._list.add_child(new St.Label({ text: this._search.text ? 'Nothing matches' : 'Copy something: it shows up here',
+                style_class: 'clipora-empty' }));
+        this._select(Math.min(this._sel, this._rows.length - 1), false);
+        this._syncFooter();
+    }
+
+    _syncFooter() {
+        const { history, settings } = this._ctx;
+        const all = history.items;
+        const paused = settings.get_boolean('paused');
+        this._count.text = paused ? 'Recording paused'
+            : `${all.length} item${all.length === 1 ? '' : 's'} · ${all.filter(i => i.pinned).length} pinned`;
+        this._pause.child.icon_name = paused ? 'media-playback-start-symbolic' : 'media-playback-pause-symbolic';
+        this._pause.accessible_name = paused ? 'Resume recording' : 'Pause recording';
+    }
+
+    /** Draw the next batch of rows (called on refresh and when scrolling near the end). */
+    _more() {
+        if (!this._items || this._drawn >= this._items.length)
+            return;
+        const { settings } = this._ctx;
         const mask = settings.get_boolean('mask-secrets');
-        const shown = items.slice(0, MAX_ROWS);
-        const pinnedCount = shown.filter(i => i.pinned).length;
         const label = text => this._list.add_child(new St.Label({ text, style_class: 'clipora-section' }));
-        shown.forEach((item, i) => {
-            if (i === 0 && pinnedCount)
+        const end = Math.min(this._items.length, this._drawn + BATCH);
+        for (let i = this._drawn; i < end; i++) {
+            const item = this._items[i];
+            if (i === 0 && this._pinnedCount)
                 label('PINNED');
-            if (i === pinnedCount && shown.length > pinnedCount)
+            if (i === this._pinnedCount && this._items.length > this._pinnedCount)
                 label(settings.get_string('sort') === 'used' ? 'MOST USED' : 'RECENT');
             const row = new Row(item, {
                 masked: mask && item.type === 'secret' && !this._revealed.has(item.id),
@@ -94,17 +141,8 @@ var CliporaMenu = class CliporaMenu {
             });
             this._rows.push(row);
             this._list.add_child(row.actor);
-        });
-        if (!shown.length)
-            this._list.add_child(new St.Label({ text: this._search.text ? 'Nothing matches' : 'Copy something: it shows up here',
-                style_class: 'clipora-empty' }));
-        else if (items.length > shown.length)
-            this._list.add_child(new St.Label({ text: `Showing ${shown.length} of ${items.length}. Search to find more`,
-                style_class: 'clipora-empty' }));
-        this._select(Math.min(this._sel, this._rows.length - 1), false);
-        const all = history.items;
-        this._count.text = settings.get_boolean('paused') ? 'Recording paused'
-            : `${all.length} item${all.length === 1 ? '' : 's'} · ${all.filter(i => i.pinned).length} pinned`;
+        }
+        this._drawn = end;
     }
 
     _select(i, scroll = true) {
@@ -121,6 +159,8 @@ var CliporaMenu = class CliporaMenu {
         const ctrl = (ev.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0;
         const row = this._rows[this._sel];
         if (sym === Clutter.KEY_Down) {
+            if (this._sel >= this._rows.length - 2)
+                this._more();
             this._select(Math.min(this._sel + 1, this._rows.length - 1));
             return Clutter.EVENT_STOP;
         }
@@ -160,10 +200,7 @@ var CliporaMenu = class CliporaMenu {
     }
 
     _delete(item) {
-        this._ctx.history.remove(item.id);
-        if (item.kind === 'image')
-            this._ctx.store.deleteImage(item.hash);
-        this._ctx.save();
+        this._ctx.remove(item);
         this.refresh();
     }
 
@@ -199,6 +236,9 @@ var CliporaMenu = class CliporaMenu {
     }
 
     destroy() {
+        if (this._searchTimer)
+            GLib.source_remove(this._searchTimer);
+        this._searchTimer = 0;
         for (const id of this._sources)
             GLib.source_remove(id);
         this._sources.clear();

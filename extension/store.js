@@ -23,7 +23,8 @@ var Store = class Store {
         this._destroyed = false;
     }
 
-    /** Parsed history JSON, or null when there is none. A corrupt file is kept aside as history.json.bad. */
+    /** { state: 'missing' | 'ok' | 'corrupt' | 'error', json }.
+     *  corrupt: not JSON, already kept aside as history.json.bad. error: couldn't read it; the caller must not overwrite it. */
     load() {
         return new Promise(resolve => {
             this._file.load_contents_async(null, (f, res) => {
@@ -31,18 +32,32 @@ var Store = class Store {
                 try {
                     [, bytes] = f.load_contents_finish(res);
                 } catch (e) {
-                    resolve(null); // no file yet
+                    const missing = e.matches && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND);
+                    if (!missing)
+                        logError(e, 'Clipora: could not read history.json; not saving until the next start');
+                    resolve({ state: missing ? 'missing' : 'error', json: null });
                     return;
                 }
                 try {
-                    resolve(JSON.parse(ByteArray.toString(bytes)));
+                    resolve({ state: 'ok', json: JSON.parse(ByteArray.toString(bytes)) });
                 } catch (e) {
                     logError(e, 'Clipora: history.json is damaged; starting empty (kept as history.json.bad)');
-                    const bad = Gio.File.new_for_path(`${this._file.get_path()}.bad`);
-                    f.move_async(bad, Gio.FileCopyFlags.OVERWRITE, GLib.PRIORITY_DEFAULT, null, null, () => {});
-                    resolve(null);
+                    this.setAside();
+                    resolve({ state: 'corrupt', json: null });
                 }
             });
+        });
+    }
+
+    /** Keep the current history.json as history.json.bad (it will not be overwritten). */
+    setAside() {
+        const bad = Gio.File.new_for_path(`${this._file.get_path()}.bad`);
+        this._file.move_async(bad, Gio.FileCopyFlags.OVERWRITE, GLib.PRIORITY_DEFAULT, null, null, (f, res) => {
+            try {
+                f.move_finish(res);
+            } catch (e) {
+                logError(e, 'Clipora: could not set the damaged history aside');
+            }
         });
     }
 
@@ -91,10 +106,6 @@ var Store = class Store {
     saveImage(hash, bytes) {
         return new Promise(resolve => {
             const file = Gio.File.new_for_path(this.imagePath(hash));
-            if (file.query_exists(null)) {
-                resolve(true);
-                return;
-            }
             file.replace_contents_bytes_async(bytes, null, false,
                 Gio.FileCreateFlags.REPLACE_DESTINATION | Gio.FileCreateFlags.PRIVATE, null, (f, res) => {
                     try {
@@ -131,7 +142,7 @@ var Store = class Store {
         });
     }
 
-    /** Delete image files no history item refers to. */
+    /** Delete image files no history item refers to. `inUse` is a function returning the current set. */
     pruneImages(inUse) {
         const dir = Gio.File.new_for_path(this._images);
         dir.enumerate_children_async('standard::name', Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_LOW, null, (d, res) => {
@@ -148,9 +159,10 @@ var Store = class Store {
                 } catch (e) { /* ignore */ }
                 if (!infos.length)
                     return;
+                const used = inUse();
                 for (const info of infos) {
                     const m = /^([0-9a-f]{64})\.png$/.exec(info.get_name());
-                    if (m && !inUse.has(m[1]))
+                    if (m && !used.has(m[1]))
                         this.deleteImage(m[1]);
                 }
                 next();

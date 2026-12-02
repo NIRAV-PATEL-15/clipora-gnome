@@ -2,13 +2,24 @@
 // What kind of clipboard text is this? Drives the row icon, monospace font and masking.
 // Pure logic: no Shell imports, so it runs under plain gjs in tests.
 
-const COMMAND_WORDS = [
-    'sudo', 'git', 'npm', 'npx', 'yarn', 'make', 'cd', 'ls', 'ssh', 'scp', 'kubectl', 'docker', 'podman', 'python', 'python3',
-    'pip', 'pip3', 'node', 'cat', 'grep', 'curl', 'wget', 'apt', 'apt-get', 'systemctl', 'journalctl', 'chmod', 'chown',
-    'cp', 'mv', 'mkdir', 'echo', 'export', 'gnome-extensions', 'gsettings', 'SELECT', 'INSERT', 'UPDATE', 'DELETE',
-    'CREATE', 'ALTER', 'const', 'let', 'var', 'function', 'def', 'import', 'from', 'class', 'return', 'if', 'for', 'while',
+// Lowercase shell commands that are never ordinary English words (matched case-sensitively).
+const SHELL = [
+    'sudo', 'git', 'npm', 'npx', 'yarn', 'pnpm', 'cd', 'ls', 'ssh', 'scp', 'kubectl', 'docker', 'podman', 'python', 'python3',
+    'pip', 'pip3', 'node', 'grep', 'curl', 'wget', 'apt', 'apt-get', 'systemctl', 'journalctl', 'chmod', 'chown', 'mkdir',
+    'echo', 'export', 'gnome-extensions', 'gsettings', 'rsync', 'tar', 'unzip', 'gjs', 'glib-compile-schemas',
 ];
-const COMMAND = new RegExp(`^\\s*(${COMMAND_WORDS.join('|')})\\b`, 'i');
+const SHELL_RE = new RegExp(`^(${SHELL.join('|')})(\\s|$)`);
+// Commands that are also English words: code only with a flag, path or file-like argument.
+const WEAK_RE = /^(cat|cp|mv|find|sort|head|tail|kill|less|more|touch|diff|source)\s+(-|[~./]|\S*[./]\S*)/;
+const CODE_LINE = [
+    /^make(\s+[a-z0-9_.-]+)?\s*$/,                          // make, make test
+    /^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH)\s/, // SQL keywords are written in capitals
+    /^(const|let|var)\s+[\w$]+\s*=/,
+    /^(function|def)\s+[\w$]+\s*\(/,
+    /^import\s+[\w{*]/,
+    /^from\s+[\w.]+\s+import\s/,
+    /^class\s+\w+\s*[:({]/,
+];
 
 function isColour(t) {
     return /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(t) ||
@@ -27,13 +38,14 @@ function isSecret(t) {
         return false; // URLs and file paths
     if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(t))
         return false; // e-mail addresses
-    const letter = /[A-Za-z]/.test(t), digit = /\d/.test(t);
-    const symbol = /[^A-Za-z0-9]/.test(t), mixed = /[a-z]/.test(t) && /[A-Z]/.test(t);
-    return letter && digit && (symbol || mixed);
+    return /[A-Za-z]/.test(t) && /\d/.test(t); // spec: one word, 10-128 characters, letters and digits
 }
 
 function isCode(t) {
-    if (/[{};|$`]|=>|&&|\|\||::|^\s*#!/.test(t) || COMMAND.test(t))
+    if (/[{};|$`]|=>|&&|\|\||::|^\s*#!/.test(t))
+        return true;
+    const first = t.split('\n')[0].trim();
+    if (SHELL_RE.test(first) || WEAK_RE.test(first) || CODE_LINE.some(re => re.test(first)))
         return true;
     const lines = t.split('\n');
     return lines.length > 2 && lines.slice(1).some(l => /^( {2,}|\t)\S/.test(l));
@@ -55,6 +67,6 @@ function classify(text) {
 
 /** First non-empty line, trimmed, at most 200 characters (for the row's first line). */
 function preview(text) {
-    const line = String(text).split('\n').map(l => l.trim()).find(l => l) || '';
+    const line = String(text).slice(0, 4096).split('\n').map(l => l.trim()).find(l => l) || '';
     return line.length > 200 ? `${line.slice(0, 200)}…` : line;
 }

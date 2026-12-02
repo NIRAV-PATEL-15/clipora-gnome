@@ -31,11 +31,13 @@ var Watcher = class Watcher {
 
     pause(p) {
         this._paused = !!p;
+        this._expect = null;
     }
 
     /** Clipora is about to set the clipboard to this text/hash: don't record it as a new copy. */
     expect(key) {
         this._expect = key;
+        this._expectAt = GLib.get_monotonic_time();
     }
 
     _source() {
@@ -74,10 +76,13 @@ var Watcher = class Watcher {
     }
 
     _consumeExpected(key) {
-        if (this._expect !== null && this._expect === key) {
+        const fresh = this._expect !== null && GLib.get_monotonic_time() - this._expectAt < 3_000_000; // 3 s
+        if (fresh && this._expect === key) {
             this._expect = null;
             return true;
         }
+        if (!fresh)
+            this._expect = null;
         return false;
     }
 

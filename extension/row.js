@@ -39,7 +39,8 @@ var Row = class Row {
 
         const square = new St.Bin({ style_class: 'clipora-ic', y_align: Clutter.ActorAlign.START });
         if (item.type === 'colour') {
-            square.set_child(new St.Widget({ style_class: 'clipora-swatch', style: `background-color: ${item.text.trim()};` }));
+            square.set_child(new St.Widget({ style_class: 'clipora-swatch', style: `background-color: ${item.text.trim()};`,
+                x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: false, y_expand: false }));
         } else if (item.kind === 'image') {
             let child;
             try {
