@@ -4,7 +4,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SB="$(mktemp -d /tmp/cwl-XXXX)"            # short path: Wayland socket paths must be < 108 bytes
-cleanup() { [[ "$SB" == /tmp/cwl-* ]] && rm -rf -- "$SB"; }
+cleanup() { sleep 1; [[ "$SB" == /tmp/cwl-* ]] && rm -rf -- "$SB" 2>/dev/null || true; }  # never change the exit code
 trap cleanup EXIT
 mkdir -p "$SB/home" "$SB/run" && chmod 700 "$SB/run"
 make -s -C "$ROOT" install HOME="$SB/home" >/dev/null
