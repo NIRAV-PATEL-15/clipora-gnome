@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Clipora directions</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Cantarell,sans-serif;color:#e8e8ec;background:#0d0d10;font-size:13.5px;-webkit-font-smoothing:antialiased}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+h2{font-size:15px;font-weight:600;margin:0 0 2px}.sub{color:#8b8b95;font-size:12.5px;margin:0 0 12px;max-width:900px;line-height:1.5}
+.intro{max-width:1180px;margin:18px auto 0;padding:0 20px;color:#9a9aa3;line-height:1.55}.intro b{color:#fff}
+.sec{max-width:1180px;margin:22px auto;padding:0 20px}
+.desk{position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(1200px 500px at 20% 0%,#2a2350 0%,transparent 60%),radial-gradient(900px 500px at 100% 100%,#0f3a40 0%,transparent 55%),#14141a;border:1px solid #23232b}
+.bar{height:26px;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 12px;font-size:12px;color:#ccc}
+.win{position:absolute;inset:44px 60px auto 60px;height:150px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+kbd{font-family:Inter;font-size:10.5px;color:#b9b9c2;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);border-bottom-width:2px;border-radius:5px;padding:1px 5px}
+.glass{background:rgba(24,24,30,.72);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgba(255,255,255,.09);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+.tag{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8b8b95}
+.dim{color:#8b8b95}
+
+/* ============ 1. SHELF (Paste / Pano style) ============ */
+.d1{height:430px}
+.shelf{position:absolute;left:0;right:0;bottom:0;height:262px;border-radius:18px 18px 0 0;padding:14px 18px 16px;animation:up .32s cubic-bezier(.2,.9,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.shelf .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pills{display:flex;gap:4px}.pill{padding:5px 11px;border-radius:99px;font-size:12px;color:#a9a9b3;cursor:pointer}.pill.on{background:rgba(255,255,255,.1);color:#fff}
+.shelf .search{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:9px;padding:6px 10px;width:240px;color:#777}
+.shelf .search input{background:none;border:0;outline:none;color:#fff;font:inherit;width:100%}
+.row{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+.card{flex:none;width:200px;height:186px;border-radius:14px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;transition:transform .18s cubic-bezier(.2,.9,.2,1),border-color .18s,background .18s}
+.card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.18)}
+.card.sel{border-color:#fff;background:rgba(255,255,255,.09)}
+.ch{display:flex;align-items:center;gap:7px;padding:9px 11px 0}.ch .n{margin-left:auto;font-size:10.5px;color:#6f6f78}
+.cb{flex:1;padding:8px 11px;overflow:hidden;font-size:12.5px;line-height:1.45;color:#dcdce2}
+.cf{display:flex;justify-content:space-between;padding:7px 11px;font-size:10.5px;color:#7c7c86;border-top:1px solid rgba(255,255,255,.05)}
+.dot{width:7px;height:7px;border-radius:50%}
+.swatch{height:100%;border-radius:9px}
+.thumb{height:100%;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#8b5cf6 55%,#ec4899)}
+.code{background:rgba(0,0,0,.35);border-radius:8px;padding:8px;height:100%;font-size:11px;color:#c8c8d0;white-space:pre-wrap;word-break:break-all}
+.link .dom{font-weight:600;font-size:13.5px;color:#fff}.link .path{color:#8b8b95;font-size:11.5px;margin-top:3px;word-break:break-all}
+.secret{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;height:100%;color:#a9a9b3}
+.secret .m{letter-spacing:3px;font-size:16px;color:#fff}
+
+/* ============ 2. SPLIT PALETTE (Raycast style) ============ */
+.d2{height:460px;display:grid;place-items:center}
+.pal{width:760px;height:380px;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;animation:pop .22s cubic-bezier(.2,.9,.2,1)}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+.pal .s{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.pal .s input{flex:1;background:none;border:0;outline:none;color:#fff;font:inherit;font-size:15.5px}
+.pal .s input::placeholder{color:#6f6f78}
+.pal .main{flex:1;display:grid;grid-template-columns:300px 1fr;min-height:0}
+.pal .list{overflow-y:auto;padding:6px;border-right:1px solid rgba(255,255,255,.06);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+.pal .gl{padding:8px 8px 4px}
+.pi{display:flex;align-items:center;gap:10px;padding:8px 9px;border-radius:8px;cursor:pointer}
+.pi .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px;background:rgba(255,255,255,.07);color:#cfcfd6;flex:none}
+.pi .tt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9d9df}
+.pi .tm{font-size:10.5px;color:#6f6f78}
+.pi.sel{background:rgba(255,255,255,.1)}.pi.sel .tt{color:#fff}
+.pv{padding:16px 18px;display:flex;flex-direction:column;min-width:0}
+.pv .body{flex:1;border-radius:10px;background:rgba(0,0,0,.25);padding:14px;overflow:auto;font-size:12.5px;line-height:1.55;color:#dcdce2;white-space:pre-wrap;word-break:break-word}
+.meta{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:12px}
+.meta dt{color:#7c7c86}.meta dd{margin:0;color:#d2d2d8}
+.pal .ab{display:flex;align-items:center;gap:14px;padding:9px 14px;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px;color:#8b8b95}
+.pal .ab .brand{margin-right:auto;display:flex;align-items:center;gap:7px;color:#b9b9c2}
+
+/* ============ 3. REFINED DROPDOWN (Win+V × modern) ============ */
+.d3{height:500px}
+.dd{position:absolute;right:120px;top:34px;width:360px;border-radius:14px;padding:8px;animation:drop .2s cubic-bezier(.2,.9,.2,1)}
+@keyframes drop{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
+.dd .s{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.06);color:#777;margin-bottom:6px}
+.dd .s input{flex:1;background:none;border:0;outline:none;color:#fff;font:inherit}
+.dd .list{max-height:400px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent;padding-right:2px}
+.dd .gl{padding:8px 6px 4px}
+.di{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;cursor:pointer;position:relative;transition:background .12s}
+.di:hover,.di.sel{background:rgba(255,255,255,.07)}
+.di .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:12px;background:rgba(255,255,255,.07);color:#cfcfd6;flex:none;overflow:hidden}
+.di .b{flex:1;min-width:0}.di .l1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e6e6ea}
+.di .l2{font-size:11px;color:#7c7c86;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di .acts{display:flex;gap:2px;opacity:0;transition:opacity .12s}.di:hover .acts,.di.sel .acts{opacity:1}
+.ib{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:#a9a9b3}.ib:hover{background:rgba(255,255,255,.1);color:#fff}
+.ib svg,.ic svg{width:14px;height:14px}
+.dd .ft{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 2px;font-size:11px;color:#7c7c86;border-top:1px solid rgba(255,255,255,.06);margin-top:6px}
+.flash{animation:fl .5s ease}@keyframes fl{0%{background:rgba(255,255,255,.22)}100%{}}
+</style></head><body>
+<div class="intro"><b>Three directions inspired by the best-reviewed clipboard managers:</b> <b>Paste</b> and <b>Pano</b> (praised for visual card previews), <b>Raycast</b> (a keyboard-first palette with a preview pane) and <b>Windows 11 Win+V</b>, plus Maccy's minimalism. All dark glass, one neutral palette, no rainbow colours. Each one works: click it, type to search, use ↑↓ or ←→, and Enter.</div>
+
+<section class="sec"><h2>1 · Shelf: visual cards from the bottom of the screen</h2>
+<p class="sub">Like Paste and Pano. Ctrl+Shift+2 slides a glass shelf up from the bottom. Each card previews its content: a link shows its domain, code shows a mini editor, a colour shows a swatch, an image shows a thumbnail, a secret shows •••. Filter pills at the top. The most visual and "wow" of the three, and fast to scan. It covers the bottom third of the screen while open.</p>
+<div class="desk d1" data-d="1"><div class="bar">📋 &nbsp; 🛡 &nbsp; 🔊 🔋</div><div class="win"></div>
+ <div class="shelf glass"><div class="top"><div class="pills"><span class="pill on">All</span><span class="pill">Pinned</span><span class="pill">Links</span><span class="pill">Code</span><span class="pill">Text</span></div>
+ <div class="search">⌕<input placeholder="Search"></div></div><div class="row"></div></div></div></section>
+
+<section class="sec"><h2>2 · Palette: list plus a large preview (Raycast style)</h2>
+<p class="sub">A centered command palette. Big search, a compact list on the left, the full item on the right with details (type, size, when copied, times used). Action bar with key hints. The most keyboard-friendly, and you see the whole content before pasting.</p>
+<div class="desk d2" data-d="2"><div class="pal glass"><div class="s">⌕<input placeholder="Search clipboard history…"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>2</kbd></div>
+ <div class="main"><div class="list"></div><div class="pv"><div class="body"></div><dl class="meta"></dl></div></div>
+ <div class="ab"><span class="brand">📋 Clipora</span><span><kbd>↵</kbd> Copy</span><span><kbd>Ctrl</kbd><kbd>P</kbd> Pin</span><span><kbd>Del</kbd> Remove</span><span><kbd>Esc</kbd> Close</span></div></div></div></section>
+
+<section class="sec"><h2>3 · Refined drop-down: top-bar menu, done properly</h2>
+<p class="sub">Stays in the top bar like today, but cleaner. Pinned always on top (fixing Win+V's top complaint), monochrome type icons, a second line with source and time, hover actions, key hints. The least change from what you use now, and the smallest footprint.</p>
+<div class="desk d3" data-d="3"><div class="bar">📋 &nbsp; 🛡 &nbsp; 🔊 🔋</div><div class="win"></div>
+ <div class="dd glass"><div class="s">⌕<input placeholder="Search"></div><div class="list"></div>
+ <div class="ft"><span>14 items · 2 pinned</span><span><kbd>↵</kbd> copy &nbsp;<kbd>Ctrl P</kbd> pin</span></div></div></div></section>
+
+<script>
+const I={link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>',
+ code:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>',
+ text:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
+ key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ color:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>',
+ image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m21 16-5-5-8 8"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg>',
+ del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'};
+const D=[
+ {k:"link",t:"https://github.com/NIRAV-PATEL-15/authora-gnome/releases",pin:1,ago:"2 d",src:"Firefox",use:9},
+ {k:"code",t:"ssh nirav@10.0.4.12 -p 2222",pin:1,ago:"5 d",src:"Terminal",use:14},
+ {k:"key",t:"Tr0ub4dor&3xQ!",ago:"just now",src:"Bitwarden",use:1},
+ {k:"code",t:"kubectl logs -n prod deploy/api \\\n  --since=10m | grep ERROR",ago:"2 min",src:"Terminal",use:3},
+ {k:"color",t:"#3584E4",ago:"4 min",src:"Figma",use:2},
+ {k:"text",t:"Meeting moved to 4:30, same Zoom link as yesterday. Please bring the Q3 numbers and the roadmap draft.",ago:"12 min",src:"Slack",use:1},
+ {k:"image",t:"Screenshot 1280×720",ago:"20 min",src:"Screenshot",use:1},
+ {k:"key",t:"ghp_8fK2mZq9TzLw1XyV4bN7cRd0eHs6Pj3Ua5Yt",ago:"25 min",src:"GitHub",use:1},
+ {k:"link",t:"https://open-vsx.org/extension/NiravPatel15/authora",ago:"3 h",src:"Firefox",use:2},
+ {k:"code",t:"SELECT id, email\nFROM users\nWHERE created_at > now() - interval '1 day';",ago:"3 h",src:"DBeaver",use:4},
+];
+const label={link:"Link",code:"Code",key:"Secret",color:"Colour",text:"Text",image:"Image"};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const mask=x=>x.k==="key"?"•".repeat(12):esc(x.t);
+const ordered=q=>{const f=D.filter(x=>x.t.toLowerCase().includes(q));return [...f.filter(x=>x.pin),...f.filter(x=>!x.pin)]};
+function cardBody(x){if(x.k==="link"){const u=new URL(x.t);return `<div class="link"><div class="dom">${u.hostname}</div><div class="path">${esc(u.pathname)}</div></div>`}
+ if(x.k==="code")return `<div class="code mono">${esc(x.t)}</div>`;if(x.k==="color")return `<div class="swatch" style="background:${x.t}"></div>`;
+ if(x.k==="image")return `<div class="thumb"></div>`;if(x.k==="key")return `<div class="secret">${I.key}<span class="m">••••••••</span><span class="tag">hover to reveal</span></div>`;return esc(x.t)}
+function flash(n){n.classList.remove("flash");void n.offsetWidth;n.classList.add("flash")}
+// 1 shelf
+(()=>{const root=document.querySelector('[data-d="1"]'),row=root.querySelector(".row"),inp=root.querySelector("input");let sel=0;
+ function r(){const it=ordered(inp.value.toLowerCase());sel=Math.min(sel,it.length-1);row.innerHTML="";it.forEach((x,i)=>{const c=document.createElement("div");c.className="card"+(i===sel?" sel":"");
+  c.innerHTML=`<div class="ch"><span class="dim">${I[x.k]}</span><span class="tag">${label[x.k]}</span>${x.pin?`<span class="dim" style="margin-left:4px">${I.pin}</span>`:""}<span class="n">${i<9?i+1:""}</span></div><div class="cb">${cardBody(x)}</div><div class="cf"><span>${x.src}</span><span>${x.ago}</span></div>`;
+  c.querySelectorAll("svg").forEach(s=>{s.style.width="13px";s.style.height="13px"});c.onclick=()=>{sel=i;r();flash(row.children[sel])};c.onmouseenter=()=>{sel=i;[...row.children].forEach((n,j)=>n.classList.toggle("sel",j===i))};row.append(c)})}
+ inp.oninput=()=>{sel=0;r()};root.tabIndex=0;root.addEventListener("keydown",e=>{const n=row.children.length;if(e.key==="ArrowRight"){sel=Math.min(sel+1,n-1);r();row.children[sel].scrollIntoView({inline:"nearest",behavior:"smooth"})}if(e.key==="ArrowLeft"){sel=Math.max(sel-1,0);r()}if(e.key==="Enter")flash(row.children[sel])});r()})();
+// 2 palette
+(()=>{const root=document.querySelector('[data-d="2"]'),L=root.querySelector(".list"),B=root.querySelector(".body"),M=root.querySelector(".meta"),inp=root.querySelector("input");let sel=0;
+ function r(){const it=ordered(inp.value.toLowerCase());sel=Math.max(0,Math.min(sel,it.length-1));L.innerHTML="";const np=it.filter(x=>x.pin).length;
+  it.forEach((x,i)=>{if(i===0&&np)L.insertAdjacentHTML("beforeend",'<div class="gl tag">Pinned</div>');if(i===np)L.insertAdjacentHTML("beforeend",'<div class="gl tag">Recent</div>');
+   const d=document.createElement("div");d.className="pi"+(i===sel?" sel":"");d.innerHTML=`<span class="ic">${x.k==="color"?`<span class="dot" style="background:${x.t}"></span>`:I[x.k]}</span><span class="tt ${x.k==="code"||x.k==="key"?"mono":""}">${x.k==="key"?"••••••••••":esc(x.t.split("\n")[0])}</span><span class="tm">${x.ago}</span>`;
+   d.onclick=()=>{sel=i;r();flash(d)};d.onmouseenter=()=>{sel=i;r()};L.append(d)});
+  const x=it[sel];if(!x){B.textContent="";M.innerHTML="";return}
+  B.className="body"+(x.k==="code"||x.k==="key"?" mono":"");B.innerHTML=x.k==="color"?`<div class="swatch" style="background:${x.t};height:120px"></div><div style="margin-top:10px" class="mono">${x.t}</div>`:x.k==="image"?`<div class="thumb" style="height:150px"></div>`:x.k==="key"?`<span style="letter-spacing:3px">••••••••••••••</span>\n\n<span class="dim">Hidden. Press Ctrl+R to reveal. Copy still pastes the real text.</span>`:esc(x.t);
+  M.innerHTML=`<dt>Type</dt><dd>${label[x.k]}</dd><dt>From</dt><dd>${x.src}</dd><dt>Copied</dt><dd>${x.ago} ago · used ${x.use}×</dd><dt>Size</dt><dd>${x.t.length} characters</dd>`}
+ inp.oninput=()=>{sel=0;r()};root.addEventListener("keydown",e=>{const n=ordered(inp.value.toLowerCase()).length;if(e.key==="ArrowDown"){sel=Math.min(sel+1,n-1);r();e.preventDefault()}if(e.key==="ArrowUp"){sel=Math.max(sel-1,0);r();e.preventDefault()}if(e.key==="Enter")flash(L.querySelector(".sel"))});r()})();
+// 3 dropdown
+(()=>{const root=document.querySelector('[data-d="3"]'),L=root.querySelector(".list"),inp=root.querySelector("input");let sel=0;
+ function r(){const it=ordered(inp.value.toLowerCase());sel=Math.max(0,Math.min(sel,it.length-1));L.innerHTML="";const np=it.filter(x=>x.pin).length;
+  it.forEach((x,i)=>{if(i===0&&np)L.insertAdjacentHTML("beforeend",'<div class="gl tag">Pinned</div>');if(i===np)L.insertAdjacentHTML("beforeend",'<div class="gl tag">Recent</div>');
+   const d=document.createElement("div");d.className="di"+(i===sel?" sel":"");
+   d.innerHTML=`<span class="ic">${x.k==="color"?`<span style="width:14px;height:14px;border-radius:4px;background:${x.t}"></span>`:I[x.k]}</span><div class="b"><div class="l1 ${x.k==="code"||x.k==="key"?"mono":""}">${x.k==="key"?"••••••••••••":esc(x.t.split("\n")[0])}</div><div class="l2">${label[x.k]} · ${x.src} · ${x.ago}</div></div><div class="acts"><span class="ib">${I.pin}</span><span class="ib">${I.del}</span></div>`;
+   d.onclick=()=>{sel=i;r();flash(L.querySelectorAll(".di")[sel])};d.onmouseenter=()=>{if(sel!==i){sel=i;r()}};L.append(d)})}
+ inp.oninput=()=>{sel=0;r()};root.addEventListener("keydown",e=>{const n=ordered(inp.value.toLowerCase()).length;if(e.key==="ArrowDown"){sel=Math.min(sel+1,n-1);r();e.preventDefault()}if(e.key==="ArrowUp"){sel=Math.max(sel-1,0);r();e.preventDefault()}if(e.key==="Enter")flash(L.querySelectorAll(".di")[sel])});r()})();
+</script></body></html>
