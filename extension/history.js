@@ -1,0 +1,176 @@
+'use strict';
+// The clipboard history model: add/dedupe, pin, trim, sort, search, (de)serialise.
+// Pure logic: no Shell imports, so it runs under plain gjs in tests.
+const { GLib } = imports.gi;
+
+function _classifier() {
+    try {
+        return imports.misc.extensionUtils.getCurrentExtension().imports.classify.classify;
+    } catch (e) {
+        return imports.classify.classify; // plain gjs (tests): extension/ is on the search path
+    }
+}
+const classify = _classifier();
+
+var MAX_TEXT = 262144;   // characters kept per text item
+var MAX_IMAGES = 50;     // images kept in history
+const HASH = /^[0-9a-f]{64}$/;
+
+var History = class History {
+    constructor({ max = 100, now = Date.now, sort = 'recent' } = {}) {
+        this._max = max;
+        this._now = now;
+        this._sort = sort;
+        this._items = [];
+    }
+
+    /** Display order: pinned first (most recently used first), then unpinned by the chosen sort. */
+    get items() {
+        const byRecent = (a, b) => b.lastUsed - a.lastUsed;
+        const byUsed = (a, b) => b.uses - a.uses || b.lastUsed - a.lastUsed;
+        const pinned = this._items.filter(i => i.pinned).sort(byRecent);
+        const rest = this._items.filter(i => !i.pinned).sort(this._sort === 'used' ? byUsed : byRecent);
+        return [...pinned, ...rest];
+    }
+
+    get(id) {
+        return this._items.find(i => i.id === id) || null;
+    }
+
+    _bump(item, source) {
+        item.uses += 1;
+        item.lastUsed = this._now();
+        if (source)
+            item.source = source;
+        return item;
+    }
+
+    addText(text, source = '') {
+        let t = String(text);
+        if (!t.trim())
+            return null;
+        let truncated = false;
+        if (t.length > MAX_TEXT) {
+            t = t.slice(0, MAX_TEXT);
+            truncated = true;
+        }
+        const same = this._items.find(i => i.kind === 'text' && i.text === t);
+        if (same)
+            return this._bump(same, source);
+        const now = this._now();
+        const item = { id: GLib.uuid_string_random(), kind: 'text', type: classify(t), text: t, created: now, lastUsed: now,
+            uses: 1, pinned: false, source };
+        if (truncated)
+            item.truncated = true;
+        this._items.push(item);
+        this._trim();
+        return item;
+    }
+
+    addImage(hash, w, h, source = '') {
+        const same = this._items.find(i => i.kind === 'image' && i.hash === hash);
+        if (same)
+            return this._bump(same, source);
+        const now = this._now();
+        const item = { id: GLib.uuid_string_random(), kind: 'image', type: 'image', hash, w, h, created: now, lastUsed: now,
+            uses: 1, pinned: false, source };
+        this._items.push(item);
+        this._trim();
+        return item;
+    }
+
+    /** Copied again from Clipora. */
+    touch(id) {
+        const it = this.get(id);
+        if (it)
+            this._bump(it, '');
+        return it;
+    }
+
+    remove(id) {
+        this._items = this._items.filter(i => i.id !== id);
+    }
+
+    togglePin(id) {
+        const it = this.get(id);
+        if (it) {
+            it.pinned = !it.pinned;
+            this._trim();
+        }
+        return it;
+    }
+
+    /** Remove everything except pinned items. */
+    clear() {
+        this._items = this._items.filter(i => i.pinned);
+    }
+
+    setMax(n) {
+        this._max = n;
+        this._trim();
+    }
+
+    setSort(s) {
+        this._sort = s === 'used' ? 'used' : 'recent';
+    }
+
+    search(q) {
+        const s = String(q || '').trim().toLowerCase();
+        if (!s)
+            return this.items;
+        const matches = i => (i.kind === 'text' ? i.text.toLowerCase().includes(s) : 'image'.includes(s) || s.includes('image')) ||
+            (i.source || '').toLowerCase().includes(s);
+        return this.items.filter(matches);
+    }
+
+    /** Pinned items are never dropped; unpinned are dropped oldest-first to fit `max` and the image cap. */
+    _trim() {
+        const oldestFirst = (a, b) => a.lastUsed - b.lastUsed;
+        const pinnedCount = this._items.filter(i => i.pinned).length;
+        const unpinned = this._items.filter(i => !i.pinned).sort(oldestFirst);
+        const keep = Math.max(0, this._max - pinnedCount);
+        const drop = new Set(unpinned.slice(0, Math.max(0, unpinned.length - keep)).map(i => i.id));
+        const images = this._items.filter(i => i.kind === 'image' && !i.pinned && !drop.has(i.id)).sort(oldestFirst);
+        const pinnedImages = this._items.filter(i => i.kind === 'image' && i.pinned).length;
+        const extra = images.length + pinnedImages - MAX_IMAGES;
+        for (const i of images.slice(0, Math.max(0, extra)))
+            drop.add(i.id);
+        if (drop.size)
+            this._items = this._items.filter(i => !drop.has(i.id));
+    }
+
+    imageHashesInUse() {
+        return new Set(this._items.filter(i => i.kind === 'image').map(i => i.hash));
+    }
+
+    toJSON(onlyPinned = false) {
+        return { version: 1, items: this.items.filter(i => !onlyPinned || i.pinned).map(i => Object.assign({}, i)) };
+    }
+
+    /** Rebuild from saved JSON, skipping anything malformed (the file is never trusted). */
+    static fromJSON(obj, opts = {}) {
+        const h = new History(opts);
+        const list = obj && Array.isArray(obj.items) ? obj.items : [];
+        const num = (v, d) => (Number.isFinite(v) && v >= 0 ? v : d);
+        for (const r of list) {
+            if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id || r.id.length > 64)
+                continue;
+            const base = {
+                id: r.id, created: num(r.created, 0), lastUsed: num(r.lastUsed, 0), uses: Math.max(1, Math.floor(num(r.uses, 1))),
+                pinned: r.pinned === true, source: typeof r.source === 'string' ? r.source.slice(0, 128) : '',
+            };
+            if (r.kind === 'text' && typeof r.text === 'string' && r.text.trim()) {
+                const text = r.text.slice(0, MAX_TEXT);
+                const item = Object.assign(base, { kind: 'text', type: classify(text), text });
+                if (r.truncated === true || r.text.length > MAX_TEXT)
+                    item.truncated = true;
+                h._items.push(item);
+            } else if (r.kind === 'image' && typeof r.hash === 'string' && HASH.test(r.hash)) {
+                h._items.push(Object.assign(base, { kind: 'image', type: 'image', hash: r.hash,
+                    w: Math.floor(num(r.w, 0)), h: Math.floor(num(r.h, 0)) }));
+            }
+        }
+        h._trim();
+        return h;
+    }
+};
