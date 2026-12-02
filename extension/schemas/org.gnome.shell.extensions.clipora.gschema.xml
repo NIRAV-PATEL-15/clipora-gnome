@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.clipora" path="/org/gnome/shell/extensions/clipora/">
+    <key name="toggle-menu" type="as">
+      <default><![CDATA[['<Control><Shift>2']]]></default>
+      <summary>Open or close the Clipora menu</summary>
+    </key>
+    <key name="history-size" type="u">
+      <range min="25" max="500"/>
+      <default>100</default>
+      <summary>How many items to keep (pinned items are always kept)</summary>
+    </key>
+    <key name="sort" type="s">
+      <choices><choice value="recent"/><choice value="used"/></choices>
+      <default>'recent'</default>
+      <summary>Order of unpinned items</summary>
+    </key>
+    <key name="save-only-pinned" type="b"><default>false</default><summary>Only pinned items survive a restart</summary></key>
+    <key name="mask-secrets" type="b"><default>true</default><summary>Show passwords, tokens and codes as dots</summary></key>
+    <key name="notifications" type="b"><default>false</default><summary>Notify when copying from Clipora</summary></key>
+    <key name="paused" type="b"><default>false</default><summary>Stop recording new clipboard items</summary></key>
+  </schema>
+</schemalist>

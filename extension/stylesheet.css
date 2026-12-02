@@ -1,0 +1,66 @@
+/* Clipora: refined drop-down (approved mockup, direction 3). Monochrome dark glass. */
+.clipora-popup .popup-menu-content {
+  background-color: rgba(24, 24, 30, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.clipora-item, .clipora-item:hover, .clipora-item:focus, .clipora-item:active, .clipora-item:insensitive {
+  padding: 0; background-color: transparent; color: #e6e6ea;
+}
+.clipora-panel { width: 360px; color: #e6e6ea; }
+
+.clipora-search {
+  background-color: rgba(255, 255, 255, 0.06); border: 1px solid transparent; border-radius: 9px;
+  padding: 7px 10px; color: #ffffff; caret-color: #ffffff; margin-bottom: 6px;
+  selection-background-color: rgba(255, 255, 255, 0.25);
+}
+.clipora-search:focus { border-color: rgba(255, 255, 255, 0.14); }
+.clipora-search-icon { color: #77777f; padding-right: 6px; }
+
+.clipora-scroll { max-height: 400px; }
+.clipora-scroll StScrollBar { width: 6px; padding: 2px; background-color: transparent; }
+.clipora-scroll StScrollBar StButton#vhandle { background-color: rgba(255, 255, 255, 0.18); border-radius: 99px; border: none; }
+.clipora-scroll StScrollBar StButton#vhandle:hover { background-color: rgba(255, 255, 255, 0.32); }
+.clipora-list { spacing: 2px; padding-right: 4px; }
+
+.clipora-section {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.6px; color: #8b8b95; padding: 8px 6px 4px 6px;
+}
+.clipora-row { border-radius: 10px; padding: 9px 10px; transition-duration: 120ms; }
+.clipora-row:hover, .clipora-row:selected { background-color: rgba(255, 255, 255, 0.07); }
+.clipora-row:active { background-color: rgba(255, 255, 255, 0.16); }
+.clipora-line { spacing: 10px; }
+.clipora-ic {
+  width: 28px; height: 28px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.07); color: #cfcfd6;
+}
+.clipora-swatch { width: 14px; height: 14px; border-radius: 4px; }
+.clipora-thumb { border-radius: 6px; }
+.clipora-text { spacing: 2px; }
+.clipora-l1 { font-size: 13.5px; color: #e6e6ea; }
+.clipora-l1.mono { font-family: monospace; font-size: 13px; }
+.clipora-l2 { font-size: 11px; color: #7c7c86; }
+.clipora-acts { spacing: 2px; }
+.clipora-ib { width: 24px; height: 24px; border-radius: 6px; color: #a9a9b3; padding: 0; }
+.clipora-ib:hover { background-color: rgba(255, 255, 255, 0.1); color: #ffffff; }
+.clipora-ib.on { color: #ffffff; }
+
+.clipora-empty { color: #7c7c86; font-size: 12px; padding: 18px 8px; text-align: center; }
+
+.clipora-foot {
+  border-top: 1px solid rgba(255, 255, 255, 0.06); margin-top: 6px; padding: 8px 4px 0 6px; spacing: 10px;
+}
+.clipora-foot-text { font-size: 11px; color: #7c7c86; }
+
+.clipora-settings { spacing: 2px; }
+.clipora-back { color: #e6e6ea; font-weight: bold; padding: 4px 6px; border-radius: 8px; }
+.clipora-back:hover { background-color: rgba(255, 255, 255, 0.07); }
+.clipora-setting { spacing: 10px; padding: 8px 6px; border-radius: 10px; }
+.clipora-chip {
+  border-radius: 8px; padding: 5px 10px; font-size: 12px; color: #e6e6ea; background-color: rgba(255, 255, 255, 0.08);
+}
+.clipora-chip:hover { background-color: rgba(255, 255, 255, 0.14); }
+.clipora-kbd { font-family: monospace; font-size: 12px; color: #cfcfd6; }
+.clipora-danger { color: #ff8a8a; font-size: 12.5px; padding: 8px 6px; margin-top: 6px; border-radius: 8px; }
+.clipora-danger:hover { background-color: rgba(255, 80, 80, 0.12); }
