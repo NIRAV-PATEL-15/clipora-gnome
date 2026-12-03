@@ -5,7 +5,7 @@ const { St, Clutter } = imports.gi;
 const SIZES = [25, 50, 100, 200, 500];
 
 function shortcutText(settings) {
-    const a = settings.get_strv('toggle-menu')[0];
+    const a = settings.get_strv('toggle-clipora')[0];
     if (!a)
         return 'None';
     const names = { Control: 'Ctrl', Primary: 'Ctrl', Alt: 'Alt', Super: 'Super', Shift: 'Shift' };

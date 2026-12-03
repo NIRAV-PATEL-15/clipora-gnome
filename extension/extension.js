@@ -80,7 +80,7 @@ class Extension {
             this._settings.connect('changed::save-only-pinned', () => this._save()),
         ];
 
-        Main.wm.addKeybinding('toggle-menu', this._settings, Meta.KeyBindingFlags.NONE,
+        Main.wm.addKeybinding('toggle-clipora', this._settings, Meta.KeyBindingFlags.NONE,
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP,
             () => this._indicator && this._indicator.menu.toggle());
 
@@ -181,7 +181,7 @@ class Extension {
     }
 
     disable() {
-        Main.wm.removeKeybinding('toggle-menu');
+        Main.wm.removeKeybinding('toggle-clipora');
         if (this._settingsIds)
             this._settingsIds.forEach(id => this._settings.disconnect(id));
         this._settingsIds = null;

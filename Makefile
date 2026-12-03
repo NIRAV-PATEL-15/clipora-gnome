@@ -8,6 +8,7 @@ test:
 	gjs tests/store_test.js
 
 check:
+	@grep -q '<key name="toggle-clipora"' extension/schemas/*.gschema.xml || { echo "shortcut key must be named toggle-clipora: GNOME shortcut names are shared by all extensions (Authora uses toggle-menu)"; exit 1; }
 	@for f in $$(find extension tests -name '*.js'); do node --check $$f || exit 1; done; echo "js syntax ok"
 
 test-wayland:

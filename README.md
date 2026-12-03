@@ -85,8 +85,8 @@ rm -rf ~/.local/share/clipora      # deletes your saved history
 **Change the shortcut** (it takes effect immediately):
 ```bash
 gsettings --schemadir ~/.local/share/gnome-shell/extensions/clipora@niravpatel15/schemas \
-  set org.gnome.shell.extensions.clipora toggle-menu "['<Super>v']"
-# turn it off: ... toggle-menu "[]"     back to Ctrl+Shift+2: ... reset ... toggle-menu
+  set org.gnome.shell.extensions.clipora toggle-clipora "['<Super>v']"
+# turn it off: ... toggle-clipora "[]"     back to Ctrl+Shift+2: ... reset ... toggle-clipora
 ```
 
 ## Where your history lives

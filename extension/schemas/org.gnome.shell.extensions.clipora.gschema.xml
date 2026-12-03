@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.clipora" path="/org/gnome/shell/extensions/clipora/">
-    <key name="toggle-menu" type="as">
+    <key name="toggle-clipora" type="as">
       <default><![CDATA[['<Control><Shift>2']]]></default>
       <summary>Open or close the Clipora menu</summary>
     </key>
