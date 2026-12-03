@@ -3,6 +3,8 @@
 A clean, keyboard-friendly **clipboard history** for the GNOME top bar. Press **Ctrl+Shift+2**, type a few letters,
 and press **Enter**: whatever you copied earlier is back on your clipboard.
 
+![Clipora: pinned items on top, then recent copies with type, source app and age](images/preview.png)
+
 It's the sibling of [Authora](https://github.com/NIRAV-PATEL-15/authora-gnome), the 2FA authenticator for the top bar.
 
 ## Features
