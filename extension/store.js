@@ -49,6 +49,20 @@ var Store = class Store {
         });
     }
 
+    /** Parse any JSON file asynchronously; null when missing or unreadable. */
+    readJson(path) {
+        return new Promise(resolve => {
+            Gio.File.new_for_path(path).load_contents_async(null, (f, res) => {
+                try {
+                    const [, bytes] = f.load_contents_finish(res);
+                    resolve(JSON.parse(ByteArray.toString(bytes)));
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        });
+    }
+
     /** Keep the current history.json as history.json.bad (it will not be overwritten). */
     setAside() {
         const bad = Gio.File.new_for_path(`${this._file.get_path()}.bad`);

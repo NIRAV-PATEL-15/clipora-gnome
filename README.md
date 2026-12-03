@@ -49,8 +49,10 @@ The 📋 icon appears in the top bar.
 
 `--force` lets the same command also update an existing install.
 
-**Using another clipboard manager?** Turn it off so the two don't both record everything, e.g.
-`gnome-extensions disable gnome-clipboard@b00f.github.io`.
+**Coming from gnome-clipboard?** Clipora imports its history automatically the first time it starts, keeping pinned
+items, use counts and times, and shows a notification with the count. Then turn the old one off so the two don't both
+record everything: `gnome-extensions disable gnome-clipboard@b00f.github.io`.
+The old file (`~/.cache/gnome-clipboard@b00f.github.io/history.json`) is left as it was; delete it once you're happy.
 
 **Uninstall:**
 ```bash

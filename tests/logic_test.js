@@ -153,4 +153,23 @@ test('search_and_preview_ignore_huge_tails', () => {
     assert(preview('line one\n' + 'y'.repeat(200000)) === 'line one', 'preview from the first line');
 });
 
+test('import_from_gnome_clipboard', () => {
+    const h = new History({ max: 100, now });
+    h.addText('already here', 'Firefox');
+    const old = [
+        { text: 'pinned one', pinned: true, usage: 3, copiedAt: 1000, usedAt: 5000 },
+        { text: 'already here', pinned: true, usage: 2, copiedAt: 10, usedAt: 20 },
+        { text: 'plain', pinned: false, usage: 1, copiedAt: 100, usedAt: 200 },
+        { text: '   ', pinned: false, usage: 1, copiedAt: 1, usedAt: 1 },
+        { bogus: true }, 'string', null,
+    ];
+    const n = h.importOld(old);
+    assert(n === 2, `2 new items imported, got ${n}`);
+    const byText = t => h.items.find(i => i.text === t);
+    assert(byText('pinned one').pinned && byText('pinned one').uses === 3 && byText('pinned one').lastUsed === 5000, 'pinned, uses, time kept');
+    assert(byText('already here').pinned === true && h.items.filter(i => i.text === 'already here').length === 1, 'duplicate merged, pin kept');
+    assert(byText('plain').created === 100, 'created time kept');
+    assert(h.importOld('nope') === 0 && h.importOld(null) === 0, 'non-list input imports nothing');
+});
+
 print('ALL PASSED');

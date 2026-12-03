@@ -81,6 +81,36 @@ var History = class History {
         return item;
     }
 
+    /** Import gnome-clipboard's history.json list ({text, pinned, usage, copiedAt, usedAt} with ms timestamps).
+     *  Duplicates merge into the existing item (pins kept, higher use count, newer time). Returns how many were new. */
+    importOld(list) {
+        if (!Array.isArray(list))
+            return 0;
+        const num = (v, d) => (Number.isFinite(v) && v >= 0 ? v : d);
+        let added = 0;
+        for (const r of list) {
+            if (!r || typeof r !== 'object' || typeof r.text !== 'string' || !r.text.trim())
+                continue;
+            const text = r.text.slice(0, MAX_TEXT);
+            const created = num(r.copiedAt, 0), lastUsed = num(r.usedAt, created), uses = Math.max(1, Math.floor(num(r.usage, 1)));
+            const same = this._items.find(i => i.kind === 'text' && i.text === text);
+            if (same) {
+                same.pinned = same.pinned || r.pinned === true;
+                same.uses = Math.max(same.uses, uses);
+                same.lastUsed = Math.max(same.lastUsed, lastUsed);
+                continue;
+            }
+            const item = { id: GLib.uuid_string_random(), kind: 'text', type: classify(text), text, created, lastUsed, uses,
+                pinned: r.pinned === true, source: '' };
+            if (r.text.length > MAX_TEXT)
+                item.truncated = true;
+            this._items.push(item);
+            added++;
+        }
+        this._trim();
+        return added;
+    }
+
     /** Copied again from Clipora. */
     touch(id) {
         const it = this.get(id);

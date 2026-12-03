@@ -113,7 +113,24 @@ class Extension {
         if (this._store) {
             this._store.pruneImages(() => session.history.imageHashesInUse());
             this._save();
+            this._importOld();
         }
+    }
+
+    /** One-time import of gnome-clipboard's history, so switching to Clipora keeps what you had. */
+    async _importOld() {
+        if (!this._settings || this._settings.get_boolean('imported-gnome-clipboard'))
+            return;
+        const path = GLib.build_filenamev([GLib.get_user_cache_dir(), 'gnome-clipboard@b00f.github.io', 'history.json']);
+        const old = await this._store.readJson(path);
+        if (!this._settings)
+            return;
+        this._settings.set_boolean('imported-gnome-clipboard', true);
+        if (!Array.isArray(old))
+            return;
+        const added = this._change(() => this._history.importOld(old));
+        if (added)
+            Main.notify('Clipora', `Imported ${added} item${added === 1 ? '' : 's'} from your old clipboard history (gnome-clipboard)`);
     }
 
     /** Apply a change to the history, delete image files it dropped, and save. */

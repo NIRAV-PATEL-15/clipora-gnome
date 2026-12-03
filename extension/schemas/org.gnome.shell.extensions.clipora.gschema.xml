@@ -18,6 +18,7 @@
     <key name="save-only-pinned" type="b"><default>false</default><summary>Only pinned items survive a restart</summary></key>
     <key name="mask-secrets" type="b"><default>true</default><summary>Show passwords, tokens and codes as dots</summary></key>
     <key name="notifications" type="b"><default>false</default><summary>Notify when copying from Clipora</summary></key>
+    <key name="imported-gnome-clipboard" type="b"><default>false</default><summary>The old gnome-clipboard history was already imported</summary></key>
     <key name="paused" type="b"><default>false</default><summary>Stop recording new clipboard items</summary></key>
   </schema>
 </schemalist>
